@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <application
@@ -22,19 +24,20 @@
             </intent-filter>
         </activity>
 
-        <!-- Qo'ng'iroqni kuzatib, yozib oluvchi xizmat -->
-        <service
-            android:name=".CallRecordService"
-            android:exported="true"
-            android:label="@string/app_name"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+        <!-- Qo'ng'iroq holatini eshitadi (Accessibility emas, oddiy qabul qiluvchi) -->
+        <receiver
+            android:name=".PhoneReceiver"
+            android:exported="true">
             <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
+                <action android:name="android.intent.action.PHONE_STATE" />
             </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/accessibility_config" />
-        </service>
+        </receiver>
+
+        <!-- Faqat qo'ng'iroq davomida ishlaydigan, ko'rinadigan foreground xizmat -->
+        <service
+            android:name=".RecorderService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
 
         <!-- Yozuvlarni Telegram va boshqalarga yuborish uchun -->
         <provider

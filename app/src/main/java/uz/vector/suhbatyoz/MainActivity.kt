@@ -67,7 +67,7 @@ class MainActivity : Activity() {
         root.addView(listBox)
 
         val note = tv(
-            "Bildirishnoma ilova o'rnatilgan telefonda chiqadi. Ba'zi davlatlarda suhbatni yozish uchun suhbatdoshni ogohlantirish talab qilinadi.",
+            "Yozuv faqat ilova o'rnatilgan telefonda chiqadi. Ba'zi davlatlarda suhbatni yozish uchun suhbatdoshni ogohlantirish talab qilinadi.",
             11f, mut
         )
         note.setPadding(dp(4), dp(20), dp(4), 0)
@@ -184,11 +184,6 @@ class MainActivity : Activity() {
 
     private fun permsOk() = neededPerms().all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
 
-    private fun serviceOn(): Boolean {
-        val s = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
-        return s.split(':').any { it.startsWith("$packageName/") && it.endsWith("CallRecordService") }
-    }
-
     private fun batteryOk(): Boolean =
         (getSystemService(POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(packageName)
 
@@ -196,9 +191,9 @@ class MainActivity : Activity() {
         statusBox.removeAllViews()
         val prefs = getSharedPreferences("s", MODE_PRIVATE)
         val p = permsOk()
-        val s = serviceOn()
         val bat = batteryOk()
-        val ready = p && s
+        val enabled = prefs.getBoolean("enabled", true)
+        val ready = p && enabled
 
         val main = card()
         main.background = rounded(if (ready) Color.parseColor("#123524") else Color.parseColor("#3A1620"), 18)
@@ -219,43 +214,35 @@ class MainActivity : Activity() {
         statusBox.addView(c1)
 
         val c2 = card()
-        c2.addView(tv((if (s) "✅ " else "2️⃣ ") + "Yozish xizmati", 14f, txt, true))
+        c2.addView(tv((if (bat) "✅ " else "2️⃣ ") + "Fonda ishlashga ruxsat", 14f, txt, true))
         c2.addView(
             tv(
-                "Sozlamalar → Maxsus imkoniyatlar → SuhbatYoz → Yoqish.\n" +
-                    "Yoqilmasa: «Ilova haqida» → ⋮ → «Cheklangan sozlamalarga ruxsat berish», keyin qayta urining.",
+                "Telefon ilovani to'xtatib qo'ymasligi uchun batareya cheklovini oling. " +
+                    "Xiaomi/Redmi'da qo'shimcha: Avtoishga tushirish → SuhbatYoz → yoqing.",
                 12f, mut
             )
         )
-        if (!s) {
-            c2.addView(button("Xizmatni yoqish", blue) {
-                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            })
-            c2.addView(button("Ilova haqida (cheklangan sozlamalar)", dark) {
-                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
-            })
-        }
+        if (!bat) c2.addView(button("Batareya cheklovini o'chirish", blue) {
+            try {
+                startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+            } catch (e: Exception) {
+                try { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } catch (x: Exception) { }
+            }
+        })
         statusBox.addView(c2)
 
         val c3 = card()
-        c3.addView(tv((if (bat) "✅ " else "3️⃣ ") + "Fonda uzluksiz ishlash (tavsiya)", 14f, txt, true))
-        c3.addView(tv("Telefon ilovani o'chirib qo'ymasligi uchun batareya cheklovini olib tashlang.", 12f, mut))
-        if (!bat) c3.addView(button("Batareya cheklovini o'chirish", dark) {
-            try {
-                startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
-            } catch (e: Exception) { }
-        })
-        statusBox.addView(c3)
-
-        val c4 = card()
         val sw = Switch(this)
         sw.text = "Avto-yozish yoqilgan"
         sw.setTextColor(txt)
         sw.textSize = 14f
-        sw.isChecked = prefs.getBoolean("enabled", true)
-        sw.setOnCheckedChangeListener { _, v -> prefs.edit().putBoolean("enabled", v).apply() }
-        c4.addView(sw)
-        statusBox.addView(c4)
+        sw.isChecked = enabled
+        sw.setOnCheckedChangeListener { _, v ->
+            prefs.edit().putBoolean("enabled", v).apply()
+            renderStatus()
+        }
+        c3.addView(sw)
+        statusBox.addView(c3)
     }
 
     // ---------------- Yozuvlar ro'yxati ----------------
