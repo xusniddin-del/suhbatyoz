@@ -1,0 +1,45 @@
+name: APK yig'ish
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: APK yig'ish
+        run: gradle assembleDebug --no-daemon
+
+      - name: Fayl nomini o'zgartirish
+        run: cp app/build/outputs/apk/debug/app-debug.apk SuhbatYoz.apk
+
+      - name: Artifact sifatida saqlash
+        uses: actions/upload-artifact@v4
+        with:
+          name: SuhbatYoz-apk
+          path: SuhbatYoz.apk
+
+      - name: Releases sahifasiga chiqarish (telefondan yuklab olish uchun)
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: SuhbatYoz v1.0.${{ github.run_number }}
+          files: SuhbatYoz.apk
